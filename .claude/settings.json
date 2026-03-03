@@ -1,0 +1,94 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/check-api-docs.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint)",
+      "Bash(npm run format)",
+      "Bash(npm run test)",
+      "Bash(npm run test:watch)",
+      "Bash(npm run test:cov)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm run build)",
+      "Bash(npm run start:dev)",
+      "Bash(npx nest generate *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(git push --force *)",
+      "Bash(git reset --hard *)",
+      "Bash(npm publish *)",
+      "Read(**/.env*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/secrets/**)",
+      "Read(**/credentials/**)",
+      "Read(**/.aws/**)",
+      "Read(**/.ssh/**)",
+      "Edit(**/.env*)",
+      "Edit(**/*.pem)",
+      "Edit(**/*.key)",
+      "Edit(**/secrets/**)",
+      "Edit(**/credentials/**)",
+      "Edit(**/.aws/**)",
+      "Edit(**/.ssh/**)"
+    ]
+  },
+  "skills": {
+    "nestjs-service": {
+      "description": "Guidelines for creating NestJS services, controllers, DTOs, and modules",
+      "path": "./skills/nestjs-service.md",
+      "triggers": [
+        "create service",
+        "create controller",
+        "create module",
+        "create dto",
+        "add endpoint",
+        "new feature"
+      ]
+    },
+    "nestjs-test": {
+      "description": "Guidelines for writing unit and E2E tests with Jest and Supertest",
+      "path": "./skills/nestjs-test.md",
+      "triggers": [
+        "write test",
+        "create test",
+        "unit test",
+        "e2e test",
+        "test coverage"
+      ]
+    },
+    "nestjs-swagger": {
+      "description": "Guidelines for documenting APIs with Swagger decorators",
+      "path": "./skills/nestjs-swagger.md",
+      "triggers": ["document api", "swagger", "api docs", "openapi"]
+    },
+    "api-docs": {
+      "description": "Generate API reference documentation for frontend developers",
+      "path": "./skills/api-docs.md",
+      "triggers": ["update api docs", "generate api docs", "api reference", "frontend api"]
+    },
+    "docs": {
+      "description": "Generate markdown documentation files",
+      "path": "./skills/docs.md",
+      "triggers": ["create docs", "write documentation", "document module"]
+    }
+  },
+  "environment": {
+    "EDITOR": "code"
+  }
+}
