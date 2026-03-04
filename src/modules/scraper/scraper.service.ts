@@ -22,7 +22,6 @@ type QueryFn = (params: {
   options?: Record<string, unknown>;
 }) => Query;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ToolFn = (
   name: string,
   description: string,
@@ -33,7 +32,6 @@ type ToolFn = (
   }>,
 ) => unknown;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type CreateSdkMcpServerFn = (options: Record<string, unknown>) => unknown;
 
 interface ParsedAgentResponse {

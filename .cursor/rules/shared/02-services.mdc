@@ -1,0 +1,118 @@
+---
+description: Service patterns — HTTP client, caching, and TypeORM
+alwaysApply: false
+---
+# Service Patterns
+
+## HTTP + Cache Pattern (External APIs)
+
+Every method that calls an external API must follow this pattern:
+
+```typescript
+import { Injectable, Inject, Logger } from '@nestjs/common';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
+import { CACHE_MANAGER, Cache } from '@nestjs/cache-manager';
+import { firstValueFrom } from 'rxjs';
+import { SomeInterface } from './interfaces/some.interface';
+
+@Injectable()
+export class ExampleService {
+  private readonly logger = new Logger(ExampleService.name);
+  private readonly baseUrl: string;
+  private readonly cacheTtl: number;
+
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+  ) {
+    this.baseUrl = this.configService.get<string>('SOME_API_URL');
+    this.cacheTtl = this.configService.get<number>('CACHE_TTL', 300_000); // 5 min
+  }
+
+  async getData(): Promise<SomeInterface> {
+    const cacheKey = 'example-data';
+    const cached = await this.cacheManager.get<SomeInterface>(cacheKey);
+    if (cached) {
+      this.logger.debug('Returning cached example data');
+      return cached;
+    }
+
+    this.logger.debug('Fetching example data from API');
+    const { data } = await firstValueFrom(
+      this.httpService.get<SomeInterface>(`${this.baseUrl}/endpoint.json`),
+    );
+
+    await this.cacheManager.set(cacheKey, data, this.cacheTtl);
+    return data;
+  }
+}
+```
+
+### Cache TTL Guidelines
+
+| Data type | TTL |
+|-----------|-----|
+| Frequently updated (incidents) | `cacheTtl` (5 min) |
+| Rarely updated (geo/boundaries) | `cacheTtl * 12` (1 hour) |
+| Static reference data | `cacheTtl * 288` (24 hours) |
+
+## TypeORM Pattern (Persistent Data)
+
+Use when the module needs to store data in the database:
+
+```typescript
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { SomeEntity } from './entities/some.entity';
+import { CreateSomeDto } from './dto/create-some.dto';
+
+@Injectable()
+export class SomeService {
+  constructor(
+    @InjectRepository(SomeEntity)
+    private readonly someRepository: Repository<SomeEntity>,
+  ) {}
+
+  async findAll(): Promise<SomeEntity[]> {
+    return this.someRepository.find();
+  }
+
+  async findOne(id: number): Promise<SomeEntity> {
+    return this.someRepository.findOneOrFail({ where: { id } });
+  }
+
+  async create(dto: CreateSomeDto): Promise<SomeEntity> {
+    const entity = this.someRepository.create(dto);
+    return this.someRepository.save(entity);
+  }
+}
+```
+
+### TypeORM Entity Pattern
+
+```typescript
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn } from 'typeorm';
+
+@Entity('table_name')
+export class SomeEntity {
+  @PrimaryGeneratedColumn()
+  id: number;
+
+  @Column()
+  name: string;
+
+  @CreateDateColumn()
+  createdAt: Date;
+}
+```
+
+## Rules
+
+- Always use `firstValueFrom` (not `.toPromise()`) for RxJS Observables
+- Always type HTTP responses: `httpService.get<ReturnType>(...)`
+- Use `Logger` from `@nestjs/common`, named after the service class
+- Never expose raw HTTP errors — let the global exception filter handle them
+- `ConfigService.get<T>()` must always specify the generic type

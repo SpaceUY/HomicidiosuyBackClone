@@ -1,5 +1,26 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Project: homicidios-back — NestJS backend proxying homicidiosuy.com APIs. Key rules: always cache external API calls, wrap errors in HttpException, use typed ConfigService.get<T>(), always write tests (cache-hit, cache-miss, error), run /validate after implementation. Skills: /nestjs-service /nestjs-test /nestjs-swagger /nestjs-guard /typeorm-migration /api-docs /docs /validate'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ./scripts/compact.sh"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
@@ -7,6 +28,10 @@
           {
             "type": "command",
             "command": "./scripts/check-api-docs.sh"
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ./scripts/post-edit.sh"
           }
         ]
       }
@@ -15,14 +40,18 @@
   "permissions": {
     "allow": [
       "Bash(npm run lint)",
+      "Bash(npm run lint -- --fix)",
       "Bash(npm run format)",
       "Bash(npm run test)",
+      "Bash(npm run test -- *)",
       "Bash(npm run test:watch)",
       "Bash(npm run test:cov)",
       "Bash(npm run test:e2e)",
       "Bash(npm run build)",
       "Bash(npm run start:dev)",
+      "Bash(npm run migration:*)",
       "Bash(npx nest generate *)",
+      "Bash(npx tsc --noEmit)",
       "Bash(git status)",
       "Bash(git diff *)",
       "Bash(git log *)"
@@ -32,6 +61,10 @@
       "Bash(git push --force *)",
       "Bash(git reset --hard *)",
       "Bash(npm publish *)",
+      "Bash(*drop table*)",
+      "Bash(*DROP TABLE*)",
+      "Bash(*truncate table*)",
+      "Bash(*TRUNCATE TABLE*)",
       "Read(**/.env*)",
       "Read(**/*.pem)",
       "Read(**/*.key)",
@@ -77,6 +110,31 @@
       "path": "./skills/nestjs-swagger.md",
       "triggers": ["document api", "swagger", "api docs", "openapi"]
     },
+    "nestjs-guard": {
+      "description": "Guidelines for creating guards, interceptors, pipes, and filters in src/core/",
+      "path": "./skills/nestjs-guard.md",
+      "triggers": [
+        "create guard",
+        "create interceptor",
+        "create pipe",
+        "create filter",
+        "auth guard",
+        "logging interceptor",
+        "exception filter"
+      ]
+    },
+    "typeorm-migration": {
+      "description": "Creating and running TypeORM migrations safely",
+      "path": "./skills/typeorm-migration.md",
+      "triggers": [
+        "create migration",
+        "run migration",
+        "generate migration",
+        "typeorm migration",
+        "database migration",
+        "revert migration"
+      ]
+    },
     "api-docs": {
       "description": "Generate API reference documentation for frontend developers",
       "path": "./skills/api-docs.md",
@@ -86,6 +144,17 @@
       "description": "Generate markdown documentation files",
       "path": "./skills/docs.md",
       "triggers": ["create docs", "write documentation", "document module"]
+    },
+    "validate": {
+      "description": "Validate implementation against plan acceptance criteria and code standards",
+      "path": "./skills/validate.md",
+      "triggers": [
+        "validate",
+        "check implementation",
+        "verify implementation",
+        "review implementation",
+        "check standards"
+      ]
     }
   },
   "environment": {

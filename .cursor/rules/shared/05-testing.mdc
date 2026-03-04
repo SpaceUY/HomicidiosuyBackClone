@@ -1,0 +1,162 @@
+---
+description: Unit and E2E testing conventions
+alwaysApply: false
+---
+# Testing Conventions
+
+## Unit Test Structure (Services)
+
+File: `<domain>.service.spec.ts` alongside the service.
+
+```typescript
+import { Test, TestingModule } from '@nestjs/testing';
+import { HttpService } from '@nestjs/axios';
+import { ConfigService } from '@nestjs/config';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { of } from 'rxjs';
+import { AxiosResponse } from 'axios';
+import { ExampleService } from './example.service';
+import { SomeInterface } from './interfaces/some.interface';
+
+describe('ExampleService', () => {
+  let service: ExampleService;
+  let httpService: jest.Mocked<HttpService>;
+  let cacheManager: { get: jest.Mock; set: jest.Mock };
+
+  const mockData: SomeInterface = { /* minimal valid fixture */ };
+
+  beforeEach(async () => {
+    cacheManager = { get: jest.fn(), set: jest.fn() };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        ExampleService,
+        {
+          provide: HttpService,
+          useValue: { get: jest.fn() },
+        },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn().mockImplementation((key: string, fallback?: unknown) => {
+              const config: Record<string, unknown> = {
+                SOME_API_URL: 'https://example.com',
+                CACHE_TTL: 300_000,
+              };
+              return config[key] ?? fallback;
+            }),
+          },
+        },
+        { provide: CACHE_MANAGER, useValue: cacheManager },
+      ],
+    }).compile();
+
+    service = module.get<ExampleService>(ExampleService);
+    httpService = module.get(HttpService);
+  });
+
+  describe('getData', () => {
+    it('returns cached data when cache hits', async () => {
+      cacheManager.get.mockResolvedValue(mockData);
+      const result = await service.getData();
+      expect(result).toBe(mockData);
+      expect(httpService.get).not.toHaveBeenCalled();
+    });
+
+    it('fetches from API and caches on cache miss', async () => {
+      cacheManager.get.mockResolvedValue(null);
+      const axiosResponse = { data: mockData } as AxiosResponse<SomeInterface>;
+      (httpService.get as jest.Mock).mockReturnValue(of(axiosResponse));
+
+      const result = await service.getData();
+
+      expect(result).toEqual(mockData);
+      expect(cacheManager.set).toHaveBeenCalledWith(
+        'example-data',
+        mockData,
+        300_000,
+      );
+    });
+
+    it('throws HttpException on external API failure', async () => {
+      cacheManager.get.mockResolvedValue(null);
+      (httpService.get as jest.Mock).mockReturnValue(
+        new Error('Network error'),
+      );
+      await expect(service.getData()).rejects.toThrow();
+    });
+  });
+});
+```
+
+## Unit Test Structure (Controllers)
+
+```typescript
+import { Test, TestingModule } from '@nestjs/testing';
+import { ExampleController } from './example.controller';
+import { ExampleService } from './example.service';
+
+describe('ExampleController', () => {
+  let controller: ExampleController;
+  let service: jest.Mocked<ExampleService>;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [ExampleController],
+      providers: [
+        {
+          provide: ExampleService,
+          useValue: { getData: jest.fn() },
+        },
+      ],
+    }).compile();
+
+    controller = module.get<ExampleController>(ExampleController);
+    service = module.get(ExampleService);
+  });
+
+  it('delegates to service', async () => {
+    const mockResult = { /* fixture */ };
+    service.getData.mockResolvedValue(mockResult);
+    expect(await controller.getData()).toBe(mockResult);
+  });
+});
+```
+
+## E2E Tests
+
+File: `test/<domain>.e2e-spec.ts`
+
+```typescript
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import * as request from 'supertest';
+import { AppModule } from '../src/app.module';
+
+describe('ExampleController (e2e)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = module.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    await app.init();
+  });
+
+  afterAll(() => app.close());
+
+  it('GET /example → 200', () => {
+    return request(app.getHttpServer()).get('/example').expect(200);
+  });
+});
+```
+
+## Rules
+
+- Every service method needs at minimum: cache-hit, cache-miss, and error test cases
+- Use `jest.fn()` — never import real HTTP clients in unit tests
+- Fixtures should be minimal valid objects, not exhaustive
+- Run tests with `npm run test` (unit) and `npm run test:e2e` (E2E)

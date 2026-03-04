@@ -1,0 +1,111 @@
+---
+description: Generic step-by-step plan for scaffolding a new NestJS module
+alwaysApply: true
+---
+
+# New Module Scaffolding Guide (Generic NestJS)
+
+When asked to create a new module, follow these steps in order. Always present this as a plan before writing code.
+
+## Step-by-Step Checklist
+
+### 1. Create the module directory
+```
+src/modules/<domain>/
+├── dto/
+├── entities/        # Only if the module uses TypeORM
+└── interfaces/
+```
+
+### 2. Define the interface (if consuming external API)
+`src/modules/<domain>/interfaces/<domain>.interface.ts`
+- Strict TypeScript types — no `any`
+- Use optional `?` for fields that may be absent
+
+### 3. Define the DTO (if accepting input)
+`src/modules/<domain>/dto/create-<domain>.dto.ts`
+
+```typescript
+import { IsString, IsNotEmpty, IsInt, Min } from 'class-validator';
+
+export class CreateExampleDto {
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @IsInt()
+  @Min(0)
+  count: number;
+}
+```
+
+### 4. Define the TypeORM entity (if persisting data)
+`src/modules/<domain>/entities/<domain>.entity.ts`
+- Use `@Entity('table_name')` with explicit table name
+- Always include `@PrimaryGeneratedColumn()` and `@CreateDateColumn()`
+
+### 5. Create the service
+`src/modules/<domain>/<domain>.service.ts`
+- If calling external API: use HTTP + cache pattern (see `02-services.mdc`)
+- If using DB: use TypeORM repository pattern (see `02-services.mdc`)
+- Wrap external calls in try/catch (see `04-error-handling.mdc`)
+
+### 6. Create the controller
+`src/modules/<domain>/<domain>.controller.ts`
+- Add `@ApiTags`, `@ApiOperation`, `@ApiResponse` on every endpoint
+- No business logic — only call service methods
+
+### 7. Create the module
+`src/modules/<domain>/<domain>.module.ts`
+
+```typescript
+import { Module } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
+import { TypeOrmModule } from '@nestjs/typeorm'; // Only if using DB
+import { ExampleController } from './example.controller';
+import { ExampleService } from './example.service';
+import { ExampleEntity } from './entities/example.entity'; // Only if using DB
+
+@Module({
+  imports: [
+    HttpModule,
+    TypeOrmModule.forFeature([ExampleEntity]), // Only if using DB
+  ],
+  controllers: [ExampleController],
+  providers: [ExampleService],
+  exports: [ExampleService], // Only if needed by other modules
+})
+export class ExampleModule {}
+```
+
+### 8. Register in AppModule
+Import the new module in `src/app.module.ts`.
+
+### 9. Write tests
+- `<domain>.service.spec.ts` — cover cache-hit, cache-miss, and error cases
+- `<domain>.controller.spec.ts` — verify delegation to service
+
+### 10. Update API docs
+Run `/api-docs` to regenerate `docs/api-reference.yml`.
+
+## Decision Tree
+
+```
+Does the module call an external API?
+  Yes → Use HTTP + Cache pattern in service
+  No  → Does it need persistent storage?
+          Yes → Use TypeORM pattern
+          No  → Simple service with business logic only
+```
+
+## Files Produced Per Module
+
+| File | Required |
+|------|---------|
+| `<domain>.module.ts` | Always |
+| `<domain>.service.ts` | Always |
+| `<domain>.controller.ts` | Always |
+| `interfaces/<domain>.interface.ts` | If external API |
+| `dto/create-<domain>.dto.ts` | If accepting input |
+| `entities/<domain>.entity.ts` | If using TypeORM |
+| `<domain>.service.spec.ts` | Always |

@@ -1,0 +1,116 @@
+---
+description: Error handling patterns — exception filters and HTTP error wrapping
+alwaysApply: false
+---
+# Error Handling
+
+## Global Exception Filter
+
+Create `src/core/filters/http-exception.filter.ts` to standardize error responses:
+
+```typescript
+import {
+  ExceptionFilter,
+  Catch,
+  ArgumentsHost,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import { Request, Response } from 'express';
+
+@Catch()
+export class AllExceptionsFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AllExceptionsFilter.name);
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
+
+    const status =
+      exception instanceof HttpException
+        ? exception.getStatus()
+        : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    const message =
+      exception instanceof HttpException
+        ? exception.getResponse()
+        : 'Internal server error';
+
+    this.logger.error(`${request.method} ${request.url} → ${status}`, exception instanceof Error ? exception.stack : undefined);
+
+    response.status(status).json({
+      statusCode: status,
+      timestamp: new Date().toISOString(),
+      path: request.url,
+      message,
+    });
+  }
+}
+```
+
+Register it globally in `main.ts`:
+```typescript
+app.useGlobalFilters(new AllExceptionsFilter());
+```
+
+## Wrapping External API Errors in Services
+
+Never let Axios errors bubble up raw. Wrap external calls to provide meaningful errors:
+
+```typescript
+import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
+import { AxiosError } from 'axios';
+
+@Injectable()
+export class ExampleService {
+  private readonly logger = new Logger(ExampleService.name);
+
+  async getData(): Promise<SomeType> {
+    try {
+      const { data } = await firstValueFrom(
+        this.httpService.get<SomeType>(`${this.baseUrl}/endpoint.json`),
+      );
+      return data;
+    } catch (error) {
+      const axiosError = error as AxiosError;
+      this.logger.error('Failed to fetch data from external API', axiosError.message);
+
+      if (axiosError.response?.status === 404) {
+        throw new HttpException('Resource not found in external API', HttpStatus.NOT_FOUND);
+      }
+
+      throw new HttpException(
+        'External API unavailable',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+  }
+}
+```
+
+## HTTP Status Mapping (External → Backend)
+
+| External API status | Throw |
+|--------------------|-------|
+| 404 | `HttpException('...', HttpStatus.NOT_FOUND)` |
+| 401/403 | `HttpException('...', HttpStatus.BAD_GATEWAY)` — don't expose auth details |
+| 5xx / timeout | `HttpException('External API unavailable', HttpStatus.BAD_GATEWAY)` |
+| Network error | `HttpException('Service unavailable', HttpStatus.SERVICE_UNAVAILABLE)` |
+
+## DTO Validation Errors
+
+Enable `ValidationPipe` globally in `main.ts`:
+
+```typescript
+app.useGlobalPipes(
+  new ValidationPipe({
+    whitelist: true,          // Strip unknown properties
+    forbidNonWhitelisted: true,
+    transform: true,          // Auto-transform types (string → number for params)
+  }),
+);
+```
+
+This automatically returns `400 Bad Request` with field-level errors for invalid DTOs.

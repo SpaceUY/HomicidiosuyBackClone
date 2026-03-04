@@ -1,0 +1,111 @@
+---
+description: DTO patterns — class-validator and ApiProperty together
+globs: ["**/*.dto.ts"]
+---
+
+# DTO Patterns
+
+Every DTO must combine `class-validator` for runtime validation and `@ApiProperty` for Swagger documentation. Never use one without the other.
+
+## Full DTO Template
+
+```typescript
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsNotEmpty,
+  IsEmail,
+  IsOptional,
+  IsInt,
+  IsEnum,
+  Min,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+
+export class CreateExampleDto {
+  @ApiProperty({
+    description: 'Human-readable label for this field',
+    example: 'some-value',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  name: string;
+
+  @ApiProperty({
+    description: 'A numeric field',
+    example: 42,
+    minimum: 0,
+  })
+  @IsInt()
+  @Min(0)
+  count: number;
+
+  @ApiPropertyOptional({
+    description: 'Optional field — omit if not provided',
+    example: 'extra info',
+  })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+```
+
+## Update DTOs
+
+Use `PartialType` — never repeat field definitions:
+
+```typescript
+import { PartialType } from '@nestjs/swagger'; // NOT from @nestjs/mapped-types
+import { CreateExampleDto } from './create-example.dto';
+
+export class UpdateExampleDto extends PartialType(CreateExampleDto) {}
+```
+
+> Always import `PartialType` from `@nestjs/swagger`, not `@nestjs/mapped-types`. The Swagger version preserves `@ApiProperty` metadata.
+
+## Enum Fields
+
+```typescript
+export enum Status {
+  ACTIVE = 'active',
+  INACTIVE = 'inactive',
+}
+
+export class CreateExampleDto {
+  @ApiProperty({
+    enum: Status,
+    enumName: 'Status',
+    example: Status.ACTIVE,
+  })
+  @IsEnum(Status)
+  status: Status;
+}
+```
+
+## Nested DTOs
+
+```typescript
+export class AddressDto {
+  @ApiProperty({ example: 'Main St 123' })
+  @IsString()
+  street: string;
+}
+
+export class CreatePersonDto {
+  @ApiProperty({ type: AddressDto })
+  @ValidateNested()
+  @Type(() => AddressDto)
+  address: AddressDto;
+}
+```
+
+## Rules
+
+- Every field needs both `@ApiProperty`/`@ApiPropertyOptional` AND a `class-validator` decorator
+- `@ApiProperty` must always include `description` and `example`
+- Optional fields must use `@IsOptional()` AND `?` in the TypeScript type
+- Import `PartialType` from `@nestjs/swagger` for update DTOs
+- No `any` types in DTOs — use proper TypeScript types or generics
+- DTOs are plain data containers — no methods, no injected services

@@ -1,0 +1,45 @@
+---
+description: Project-specific module conventions and decisions for homicidios-back
+alwaysApply: true
+---
+
+# homicidios-back: Module Conventions
+
+## When to Use Each Pattern
+
+| Scenario | Pattern |
+|----------|---------|
+| Proxying homicidiosuy.com endpoints | HTTP + Cache (always cache, min 5 min) |
+| Storing scraped or processed data | TypeORM |
+| Geo data (boundaries, neighborhoods) | HTTP + Cache with 1 hour TTL |
+| Visit tracking | Direct HTTP, no cache |
+
+## Existing Modules
+
+| Module | Purpose | Pattern |
+|--------|---------|---------|
+| `homicides` | Proxies all homicidiosuy.com endpoints | HTTP + Cache |
+| `scraper` | Extracts API endpoints from webpages | HTTP |
+
+## Environment Variables in Use
+
+| Variable | Default | Used by |
+|----------|---------|---------|
+| `HOMICIDIOS_API_URL` | `https://homicidiosuy.com` | `HomicidesService` |
+| `CACHE_TTL` | `300000` (5 min) | All services |
+
+## Cache Key Naming Convention
+
+Always use descriptive kebab-case keys:
+- `homicide-data-current`
+- `homicide-data-{year}`
+- `geo-departments`
+- `geo-barrios`
+
+## New Module Checklist (Project-Specific)
+
+Before creating a new module in this project, confirm:
+- [ ] Is the data coming from homicidiosuy.com? → Add endpoint to `00-project.mdc`
+- [ ] Does it need a new env var? → Document in this file and add to `.env.example`
+- [ ] Is it a new external source? → Use `api-extractor` agent to map its endpoints first
+- [ ] After creating controller → run `/api-docs` to update `docs/api-reference.yml`

@@ -136,15 +136,119 @@ types:
 3. Read associated `*.dto.ts` files for request/response schemas
 4. Read associated `*.entity.ts` or `*.interface.ts` for type definitions
 5. Merge with existing `docs/api-reference.yml` (preserve manual descriptions if any)
-6. Write updated YAML file
-7. Report summary of changes
+6. Write updated YAML file (`docs/api-reference.yml`)
+7. Generate human-friendly Markdown file (`docs/api-reference.md`)
+8. Report summary of changes
+
+## Output Files
+
+### 1. `docs/api-reference.yml` (machine-readable)
+Used by the frontend for type generation and API contracts. Format defined above.
+
+### 2. `docs/api-reference.md` (human-readable)
+Generated alongside the YAML. Aimed at developers and stakeholders who want to understand the API without reading raw YAML or Swagger UI.
+
+#### Markdown Format
+
+```markdown
+# API Reference
+
+> Last updated: YYYY-MM-DD
+> Base URL: `/api`
+
+## Table of Contents
+- [ModuleName](#modulename)
+  - [GET /module/path](#get-modulepath)
+  - [POST /module/path](#post-modulepath)
+
+---
+
+## ModuleName
+
+Brief description of what this module does.
+
+### `GET /module/path`
+
+Short description of the endpoint.
+
+**Auth:** Required / None
+
+**Query Parameters**
+
+| Name | Type | Required | Default | Description |
+|------|------|----------|---------|-------------|
+| page | number | No | 1 | Page number |
+
+**Response `200 OK`**
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Example"
+  }
+]
+```
+
+---
+
+### `POST /module/path`
+
+Short description.
+
+**Auth:** Required / None
+
+**Request Body**
+
+| Field | Type | Required | Validation |
+|-------|------|----------|------------|
+| email | string | Yes | IsEmail |
+| name | string | Yes | MinLength(2) |
+
+**Example Request**
+
+```json
+{
+  "email": "user@example.com",
+  "name": "John"
+}
+```
+
+**Response `201 Created`**
+
+```json
+{
+  "id": 42,
+  "email": "user@example.com"
+}
+```
+
+**Error Responses**
+
+| Status | Description |
+|--------|-------------|
+| 400 | Validation error |
+| 404 | Resource not found |
+```
+
+#### Markdown Generation Rules
+
+- One `##` section per module, named after the controller tag
+- One `###` subsection per endpoint, prefixed with the HTTP method in backticks
+- Always include a parameter table if the endpoint has params/query/body
+- Always include at least one example JSON response (use realistic placeholder values, not `string` or `0`)
+- List all documented error responses in a table
+- Keep descriptions plain English — no NestJS jargon
 
 ## Example Output
 
 After running `/api-docs`, output:
 
 ```
-API Documentation Updated: docs/api-reference.yml
+API Documentation Updated
+
+  docs/api-reference.yml  (machine-readable, for frontend type generation)
+  docs/api-reference.md   (human-readable, for developers and stakeholders)
 
 Changes:
   + Added: POST /users (CreateUserDto)
@@ -158,6 +262,7 @@ Total endpoints: 12
 ## Best Practices
 
 - Run `/api-docs` after creating or modifying controllers
-- Commit `docs/api-reference.yml` to version control
-- Frontend can import this file for type generation
+- Commit both `docs/api-reference.yml` and `docs/api-reference.md` to version control
+- Frontend can import the YAML file for type generation
+- Share the Markdown file with stakeholders or in PR descriptions
 - Add manual descriptions in a separate `docs/api-descriptions.yml` that won't be overwritten

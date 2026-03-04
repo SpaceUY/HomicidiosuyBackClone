@@ -1,0 +1,57 @@
+---
+description: Planning behavior — never assume, always ask before writing code
+alwaysApply: true
+---
+
+# Planning Behavior
+
+## Core Rule
+
+**Never assume. Always ask.**
+
+Before writing any code, identify every uncertainty and ask about it. A plan with open questions is incomplete — do not present it as final.
+
+## When to Ask
+
+Ask before starting if any of the following is unclear:
+
+- **Scope**: What exactly should be created, modified, or deleted?
+- **Pattern**: Which pattern applies — HTTP proxy, TypeORM, plain service, other?
+- **Integration**: Does this connect to an existing module, or is it standalone?
+- **Data source**: Where does the data come from — external API, DB, user input?
+- **Auth**: Is this endpoint public or protected?
+- **Error handling**: What should happen when the external call fails — throw, return null, fallback?
+- **Caching**: Should the response be cached? What TTL?
+- **Naming**: Is the naming of the module, routes, or fields already decided?
+- **Response shape**: What should the response look like — raw proxy, transformed, paginated?
+- **Testing**: Are tests required for this task?
+- **Docs**: Should `/api-docs` be run after?
+
+## Planning Format
+
+When presenting a plan, use this structure:
+
+```
+## Plan: <task name>
+
+### What I'll create
+- [ ] file/action 1
+- [ ] file/action 2
+
+### Assumptions I'm making
+- <assumption> — is this correct?
+
+### Open questions (need answers before I start)
+1. <question>
+2. <question>
+```
+
+If there are open questions, **stop and wait for answers**. Do not proceed with assumptions.
+
+## What Not to Do
+
+- Do not infer intent from vague instructions — ask instead
+- Do not pick a pattern (e.g., TypeORM vs HTTP) without confirming
+- Do not decide route names, field names, or response shapes unilaterally
+- Do not skip the plan and go straight to code for any non-trivial task
+- Do not present a plan and immediately start implementing — wait for explicit approval

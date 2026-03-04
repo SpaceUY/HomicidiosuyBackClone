@@ -1,0 +1,57 @@
+---
+description: Module structure, naming conventions, and anti-patterns
+alwaysApply: true
+---
+
+# Architecture & Conventions
+
+## Module Structure
+
+```
+src/
+├── modules/
+│   └── <domain>/
+│       ├── <domain>.controller.ts      # Routes only — no business logic
+│       ├── <domain>.service.ts         # Business logic + external calls
+│       ├── <domain>.module.ts          # Wires everything together
+│       ├── dto/
+│       │   ├── create-<domain>.dto.ts
+│       │   └── update-<domain>.dto.ts
+│       ├── entities/
+│       │   └── <domain>.entity.ts      # TypeORM entity (if DB needed)
+│       └── interfaces/
+│           └── <domain>.interface.ts
+├── core/                               # Global guards, filters, interceptors
+│   ├── filters/
+│   │   └── http-exception.filter.ts
+│   └── interceptors/
+└── shared/                             # Cross-cutting utilities
+    └── http/
+```
+
+## Naming Conventions
+
+| Type | Convention | Example |
+|------|-----------|---------|
+| Classes | PascalCase | `HomicidesService`, `CreateIncidentDto` |
+| Files | kebab-case | `homicides.service.ts`, `create-incident.dto.ts` |
+| Variables/methods | camelCase + verb | `findById`, `createUser` |
+| Booleans | `is/has/can` prefix | `isActive`, `hasPermission` |
+| DTOs | `Dto` suffix | `CreateUserDto`, `UpdateUserDto` |
+| Entities | singular | `Incident`, `Department` |
+| Controllers | plural | `HomicidesController` |
+
+## Dependency Injection Rules
+
+- Always use NestJS DI — never `new SomeService()`
+- Inject via constructor with `private readonly`
+- Use `@Inject(CACHE_MANAGER)` for cache manager
+
+## Anti-Patterns (Never Do These)
+
+- **Fat controllers**: move any logic beyond request/response to the service
+- **God services**: split by domain, one service per entity/concern
+- **Direct HTTP in controllers**: always delegate to services
+- **Magic numbers**: use constants or enums (e.g., `CACHE_TTL_5MIN = 300_000`)
+- **Uncached external calls**: every external API call must be wrapped in cache logic
+- **`any` types**: use proper interfaces or generics
