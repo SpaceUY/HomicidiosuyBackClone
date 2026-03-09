@@ -6,6 +6,7 @@
 
 - [Homicides](#homicides)
 - [Data Store (Admin)](#data-store-admin)
+- [Homicide Points (Admin)](#homicide-points-admin)
 - [Scraper](#scraper)
 - [Types](#types)
 
@@ -132,6 +133,33 @@ Use `GET /data-store/departments` (or `barrios`) first to find the index of the 
 
 ---
 
+## Homicide Points (Admin)
+
+CRUD for manually created homicide points, stored independently from the synced external data.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/homicide-points` | List all homicide points |
+| GET | `/homicide-points/:id` | Get a single point by UUID |
+| POST | `/homicide-points` | Create a new point |
+| PATCH | `/homicide-points/:id` | Update a point |
+| DELETE | `/homicide-points/:id` | Delete a point |
+
+### `POST /homicide-points`
+**Body:** [`CreateHomicidePointDto`](#createhomicidepointdto)
+
+**Response:** [`HomicidePoint`](#homicidepoint) — `201 Created`
+
+### `PATCH /homicide-points/:id`
+All fields optional. Only provided fields are updated.
+
+**Response:** [`HomicidePoint`](#homicidepoint)
+
+### `DELETE /homicide-points/:id`
+**Response:** `204 No Content`
+
+---
+
 ## Scraper
 
 AI-powered web scraper that analyzes a webpage and its JavaScript files to discover API endpoints.
@@ -220,6 +248,39 @@ Fetches the page HTML, follows JavaScript file references, and uses a Claude AI 
 |-------|------|
 | `status` | string |
 | `count` | number |
+
+### HomicidePoint
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string (UUID) | Auto-generated |
+| `department` | string | Department name |
+| `address` | string | Street address |
+| `date` | string | `dd/mm/yyyy` |
+| `gender` | `"Hombre" \| "Mujer" \| "Otro"` | |
+| `age` | number | 0–120 |
+| `weapon` | `"Arma de Fuego" \| "Arma Blanca" \| "Objeto" \| "Otras" \| "Desconocido"` | |
+| `sourceUrl` | string? | News source URL |
+| `description` | string? | Additional notes |
+| `lat` | number | Latitude |
+| `lng` | number | Longitude |
+| `createdAt` | string (ISO) | Creation timestamp |
+
+### CreateHomicidePointDto
+| Field | Type | Required | Validation |
+|-------|------|----------|------------|
+| `department` | string | yes | non-empty |
+| `address` | string | yes | non-empty |
+| `date` | string | yes | `dd/mm/yyyy` |
+| `gender` | string | yes | `Hombre \| Mujer \| Otro` |
+| `age` | number | yes | integer, 0–120 |
+| `weapon` | string | yes | enum (see above) |
+| `sourceUrl` | string | no | valid URL |
+| `description` | string | no | |
+| `lat` | number | yes | -90 to 90 |
+| `lng` | number | yes | -180 to 180 |
+
+### UpdateHomicidePointDto
+Same fields as `CreateHomicidePointDto`, all optional.
 
 ### SyncAllResult
 | Field | Type |

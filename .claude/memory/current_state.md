@@ -1,4 +1,4 @@
-# Project State Snapshot (Mon Mar  9 15:15:56 -03 2026)
+# Project State Snapshot (Mon Mar  9 15:22:28 -03 2026)
 Use this file to restore context without running 'ls -R' or re-exploring.
 
 ## File Structure
@@ -54,29 +54,11 @@ No migrations yet.
 
 ## Git Status
  M .claude/memory/current_state.md
-M  README.md
-A  data/.gitkeep
-A  data/data.json
-A  data/data_2025.json
-A  data/montevideo_barrios.json
-A  data/uruguay.json
-A  docs/api-reference.md
-M  docs/api-reference.yml
- M scripts/post-edit.sh
-M  src/app.module.ts
-M  src/main.ts
-A  src/modules/data-store/data-store.controller.ts
-A  src/modules/data-store/data-store.module.ts
-A  src/modules/data-store/data-store.service.spec.ts
-A  src/modules/data-store/data-store.service.ts
-A  src/modules/data-store/dto/update-geojson-feature.dto.ts
-A  src/modules/data-store/dto/update-incident.dto.ts
-M  src/modules/homicides/homicides.module.ts
-M  src/modules/homicides/homicides.service.ts
-?? .cursor/plans/
-?? src/modules/homicide-points/
+ M docs/api-reference.md
+ M docs/api-reference.yml
 
 ## Last 5 Commits
+46e5511 Add data-store module for local JSON management and update docs
 cbfc635 Add claude and cursor rules
 e942c3e Add NestJS backend with homicides and scraper modules
 819f460 Initial commit
