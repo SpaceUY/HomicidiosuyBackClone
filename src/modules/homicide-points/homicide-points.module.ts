@@ -5,5 +5,6 @@ import { HomicidePointsService } from './homicide-points.service';
 @Module({
   controllers: [HomicidePointsController],
   providers: [HomicidePointsService],
+  exports: [HomicidePointsService],
 })
 export class HomicidePointsModule {}

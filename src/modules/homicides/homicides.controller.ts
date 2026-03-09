@@ -6,10 +6,16 @@ import {
   GeoJsonData,
   CounterResponse,
 } from './interfaces/homicide-data.interface';
+import { UnifiedIncident } from './interfaces/unified-incident.interface';
 
 @Controller('homicides')
 export class HomicidesController {
   constructor(private readonly homicidesService: HomicidesService) {}
+
+  @Get('incidents')
+  async getMergedIncidents(): Promise<UnifiedIncident[]> {
+    return this.homicidesService.getMergedIncidents();
+  }
 
   @Get('current')
   async getCurrentData(): Promise<HomicideData> {

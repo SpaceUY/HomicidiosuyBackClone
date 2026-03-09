@@ -8,8 +8,12 @@ import {
   HistoricalData,
   GeoJsonData,
   CounterResponse,
+  Incident,
 } from './interfaces/homicide-data.interface';
+import { UnifiedIncident } from './interfaces/unified-incident.interface';
 import { DataStoreService } from '../data-store/data-store.service';
+import { HomicidePointsService } from '../homicide-points/homicide-points.service';
+import { HomicidePoint } from '../homicide-points/interfaces/homicide-point.interface';
 
 @Injectable()
 export class HomicidesService {
@@ -21,6 +25,7 @@ export class HomicidesService {
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
     private readonly dataStoreService: DataStoreService,
+    private readonly homicidePointsService: HomicidePointsService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {
     this.baseUrl = this.configService.get<string>(
@@ -116,6 +121,52 @@ export class HomicidesService {
 
     await this.cacheManager.set(cacheKey, data, this.cacheTtl * 12);
     return data;
+  }
+
+  async getMergedIncidents(): Promise<UnifiedIncident[]> {
+    const [currentData, adminPoints] = await Promise.all([
+      this.getCurrentData(),
+      this.homicidePointsService.findAll(),
+    ]);
+
+    const external = currentData.incidents.map((i) => this.normalizeIncident(i));
+    const admin = adminPoints.map((p) => this.normalizeHomicidePoint(p));
+
+    return [...external, ...admin];
+  }
+
+  private normalizeIncident(incident: Incident): UnifiedIncident {
+    return {
+      id: String(incident.id),
+      lat: incident.lat,
+      lng: incident.lon,
+      department: incident.dept,
+      address: incident.address,
+      date: incident.date,
+      description: incident.desc,
+      source: incident.source,
+      gender: incident.gender,
+      age: incident.age,
+      weapon: incident.weapon,
+      origin: 'external',
+    };
+  }
+
+  private normalizeHomicidePoint(point: HomicidePoint): UnifiedIncident {
+    return {
+      id: point.id,
+      lat: point.lat,
+      lng: point.lng,
+      department: point.department,
+      address: point.address,
+      date: point.date,
+      description: point.description ?? '',
+      source: point.sourceUrl,
+      gender: point.gender,
+      age: point.age,
+      weapon: point.weapon,
+      origin: 'admin',
+    };
   }
 
   async incrementCounter(): Promise<CounterResponse> {

@@ -18,11 +18,17 @@ Serves homicide data. **When local files exist** (i.e. after a sync via the data
 
 | Method | Path | Description |
 |--------|------|-------------|
-| GET | `/homicides/current` | Current year homicide data |
-| GET | `/homicides/historical/:year` | Historical data for a specific year |
-| GET | `/homicides/geo/departments` | GeoJSON boundaries for Uruguay departments |
-| GET | `/homicides/geo/barrios` | GeoJSON boundaries for Montevideo neighborhoods |
-| GET | `/homicides/counter` | Increment and get the visit counter |
+| **GET** | **`/homicides/incidents`** | **Merged incidents from all sources — use this for the map** |
+| GET | `/homicides/current` | Current year raw data (incidents + crimes + demographics) |
+| GET | `/homicides/historical/:year` | Historical data by year |
+| GET | `/homicides/geo/departments` | GeoJSON department boundaries |
+| GET | `/homicides/geo/barrios` | GeoJSON Montevideo neighborhoods |
+| GET | `/homicides/counter` | Visit counter |
+
+### `GET /homicides/incidents`
+Returns all incidents merged from the external dataset and admin-created homicide-points, normalized into a unified shape. **This is the primary endpoint for the frontend map.**
+
+**Response:** [`UnifiedIncident[]`](#unifiedincident)
 
 ### `GET /homicides/current`
 Returns current year homicide data including incidents, crimes by department, and demographics.
@@ -182,6 +188,24 @@ Fetches the page HTML, follows JavaScript file references, and uses a Claude AI 
 ---
 
 ## Types
+
+### UnifiedIncident
+Normalized shape returned by `GET /homicides/incidents`. Merges external and admin records into a single consistent structure.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | string | Numeric string for external incidents, UUID for admin points |
+| `lat` | number | Latitude |
+| `lng` | number | Longitude |
+| `department` | string | Department name |
+| `address` | string | Street address |
+| `date` | string | Date of incident |
+| `description` | string | Description |
+| `source` | string? | News source URL |
+| `gender` | string | Victim gender |
+| `age` | string \| number | Victim age |
+| `weapon` | string | Weapon used |
+| `origin` | `"external" \| "admin"` | Where the record came from |
 
 ### HomicideData
 | Field | Type | Description |

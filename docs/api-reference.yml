@@ -7,8 +7,16 @@ baseUrl: "/"
 
 modules:
   homicides:
-    description: "Homicide data endpoints. Serves from local files (data-store) when available, otherwise falls back to homicidiosuy.com external API with caching."
+    description: "Homicide data endpoints. Serves from local files (data-store) when available, otherwise falls back to homicidiosuy.com external API with caching. The /incidents endpoint merges external data with admin-created homicide-points into a unified normalized shape."
     endpoints:
+      - method: GET
+        path: /homicides/incidents
+        description: "Get all incidents merged from the external dataset and admin-created homicide-points, normalized into a unified shape. This is the primary endpoint for the frontend map."
+        auth: none
+        response:
+          type: array
+          schema: UnifiedIncident
+
       - method: GET
         path: /homicides/current
         description: "Get current year homicide data including incidents, crimes by department, and demographics"
@@ -483,6 +491,38 @@ types:
       - name: weapon
         type: string
         required: false
+
+  UnifiedIncident:
+    description: "Normalized incident shape merging external and admin data. Use this for all frontend rendering."
+    fields:
+      - name: id
+        type: string
+        description: "String id — numeric string for external incidents, UUID for admin points"
+      - name: lat
+        type: number
+      - name: lng
+        type: number
+      - name: department
+        type: string
+      - name: address
+        type: string
+      - name: date
+        type: string
+      - name: description
+        type: string
+      - name: source
+        type: string
+        required: false
+      - name: gender
+        type: string
+      - name: age
+        type: "string | number"
+      - name: weapon
+        type: string
+      - name: origin
+        type: string
+        enum: ["external", "admin"]
+        description: "Where the record came from"
 
   HomicidePoint:
     description: "Admin-created homicide point"

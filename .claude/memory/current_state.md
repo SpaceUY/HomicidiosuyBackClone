@@ -1,4 +1,4 @@
-# Project State Snapshot (Mon Mar  9 15:22:28 -03 2026)
+# Project State Snapshot (Mon Mar  9 15:32:03 -03 2026)
 Use this file to restore context without running 'ls -R' or re-exploring.
 
 ## File Structure
@@ -29,6 +29,7 @@ src/modules/homicides/homicides.module.ts
 src/modules/homicides/homicides.controller.ts
 src/modules/homicides/interfaces
 src/modules/homicides/interfaces/homicide-data.interface.ts
+src/modules/homicides/interfaces/unified-incident.interface.ts
 src/modules/homicide-points
 src/modules/homicide-points/dto
 src/modules/homicide-points/dto/create-homicide-point.dto.ts
@@ -56,8 +57,14 @@ No migrations yet.
  M .claude/memory/current_state.md
  M docs/api-reference.md
  M docs/api-reference.yml
+ M src/modules/homicide-points/homicide-points.module.ts
+ M src/modules/homicides/homicides.controller.ts
+ M src/modules/homicides/homicides.module.ts
+ M src/modules/homicides/homicides.service.ts
+?? src/modules/homicides/interfaces/unified-incident.interface.ts
 
 ## Last 5 Commits
+ff9954a Update docs
 46e5511 Add data-store module for local JSON management and update docs
 cbfc635 Add claude and cursor rules
 e942c3e Add NestJS backend with homicides and scraper modules
