@@ -5,6 +5,8 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { HomicidesModule } from './modules/homicides/homicides.module';
 import { ScraperModule } from './modules/scraper/scraper.module';
+import { HomicidePointsModule } from './modules/homicide-points/homicide-points.module';
+import { DataStoreModule } from './modules/data-store/data-store.module';
 
 @Module({
   imports: [
@@ -17,6 +19,8 @@ import { ScraperModule } from './modules/scraper/scraper.module';
     }),
     HomicidesModule,
     ScraperModule,
+    HomicidePointsModule,
+    DataStoreModule,
   ],
   controllers: [AppController],
   providers: [AppService],

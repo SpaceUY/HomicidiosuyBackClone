@@ -27,7 +27,7 @@ if [[ -n "$file_path" ]]; then
         spec_file="src/modules/${module}/${module}.service.spec.ts"
         if [[ -f "$spec_file" ]]; then
             echo "Running tests for module: $module"
-            if ! npm run test -- --testPathPattern="$module" --passWithNoTests=false 2>/dev/null; then
+            if ! npx jest "$module" 2>/dev/null; then
                 echo "Tests failed for module: $module. Fix the logic." 1>&2
                 exit 2
             fi

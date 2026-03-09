@@ -1,4 +1,4 @@
-# Project State Snapshot (Wed Mar  4 18:07:23 -03 2026)
+# Project State Snapshot (Mon Mar  9 15:15:56 -03 2026)
 Use this file to restore context without running 'ls -R' or re-exploring.
 
 ## File Structure
@@ -29,23 +29,54 @@ src/modules/homicides/homicides.module.ts
 src/modules/homicides/homicides.controller.ts
 src/modules/homicides/interfaces
 src/modules/homicides/interfaces/homicide-data.interface.ts
+src/modules/homicide-points
+src/modules/homicide-points/dto
+src/modules/homicide-points/dto/create-homicide-point.dto.ts
+src/modules/homicide-points/dto/update-homicide-point.dto.ts
+src/modules/homicide-points/homicide-points.controller.spec.ts
+src/modules/homicide-points/homicide-points.service.spec.ts
+src/modules/homicide-points/homicide-points.module.ts
+src/modules/homicide-points/homicide-points.service.ts
+src/modules/homicide-points/homicide-points.controller.ts
+src/modules/homicide-points/interfaces
+src/modules/homicide-points/interfaces/homicide-point.interface.ts
+src/modules/data-store
+src/modules/data-store/dto
+src/modules/data-store/dto/update-geojson-feature.dto.ts
+src/modules/data-store/dto/update-incident.dto.ts
+src/modules/data-store/data-store.module.ts
+src/modules/data-store/data-store.service.spec.ts
+src/modules/data-store/data-store.controller.ts
+src/modules/data-store/data-store.service.ts
 
 ## Migrations
 No migrations yet.
 
 ## Git Status
- M .claude/settings.json
- M .claude/skills/api-docs.md
- M CLAUDE.md
- M src/modules/scraper/scraper.service.ts
-?? .claude/memory/
-?? .claude/skills/nestjs-guard.md
-?? .claude/skills/typeorm-migration.md
-?? .claude/skills/validate.md
-?? .cursor/
-?? scripts/compact.sh
-?? scripts/post-edit.sh
+ M .claude/memory/current_state.md
+M  README.md
+A  data/.gitkeep
+A  data/data.json
+A  data/data_2025.json
+A  data/montevideo_barrios.json
+A  data/uruguay.json
+A  docs/api-reference.md
+M  docs/api-reference.yml
+ M scripts/post-edit.sh
+M  src/app.module.ts
+M  src/main.ts
+A  src/modules/data-store/data-store.controller.ts
+A  src/modules/data-store/data-store.module.ts
+A  src/modules/data-store/data-store.service.spec.ts
+A  src/modules/data-store/data-store.service.ts
+A  src/modules/data-store/dto/update-geojson-feature.dto.ts
+A  src/modules/data-store/dto/update-incident.dto.ts
+M  src/modules/homicides/homicides.module.ts
+M  src/modules/homicides/homicides.service.ts
+?? .cursor/plans/
+?? src/modules/homicide-points/
 
 ## Last 5 Commits
+cbfc635 Add claude and cursor rules
 e942c3e Add NestJS backend with homicides and scraper modules
 819f460 Initial commit

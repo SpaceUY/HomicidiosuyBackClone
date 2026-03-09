@@ -9,6 +9,7 @@ import {
   GeoJsonData,
   CounterResponse,
 } from './interfaces/homicide-data.interface';
+import { DataStoreService } from '../data-store/data-store.service';
 
 @Injectable()
 export class HomicidesService {
@@ -19,25 +20,30 @@ export class HomicidesService {
   constructor(
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
+    private readonly dataStoreService: DataStoreService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {
     this.baseUrl = this.configService.get<string>(
       'HOMICIDIOS_API_URL',
       'https://homicidiosuy.com',
     );
-    this.cacheTtl = this.configService.get<number>('CACHE_TTL', 300000); // 5 min default
+    this.cacheTtl = this.configService.get<number>('CACHE_TTL', 300000);
   }
 
   async getCurrentData(): Promise<HomicideData> {
+    if (await this.dataStoreService.has('current')) {
+      this.logger.debug('Serving current data from local file');
+      return this.dataStoreService.read<HomicideData>('current');
+    }
+
     const cacheKey = 'homicide-data-current';
     const cached = await this.cacheManager.get<HomicideData>(cacheKey);
-
     if (cached) {
       this.logger.debug('Returning cached current data');
       return cached;
     }
 
-    this.logger.debug('Fetching current data from API');
+    this.logger.debug('Fetching current data from external API');
     const { data } = await firstValueFrom(
       this.httpService.get<HomicideData>(
         `${this.baseUrl}/data.json?t=${Date.now()}`,
@@ -49,9 +55,15 @@ export class HomicidesService {
   }
 
   async getHistoricalData(year: number): Promise<HistoricalData> {
+    const dataset = `historical-${year}`;
+
+    if (await this.dataStoreService.has(dataset)) {
+      this.logger.debug(`Serving historical ${year} data from local file`);
+      return this.dataStoreService.read<HistoricalData>(dataset);
+    }
+
     const cacheKey = `homicide-data-${year}`;
     const cached = await this.cacheManager.get<HistoricalData>(cacheKey);
-
     if (cached) {
       this.logger.debug(`Returning cached data for year ${year}`);
       return cached;
@@ -69,29 +81,32 @@ export class HomicidesService {
   }
 
   async getDepartmentBoundaries(): Promise<GeoJsonData> {
+    if (await this.dataStoreService.has('departments')) {
+      this.logger.debug('Serving departments data from local file');
+      return this.dataStoreService.read<GeoJsonData>('departments');
+    }
+
     const cacheKey = 'geo-departments';
     const cached = await this.cacheManager.get<GeoJsonData>(cacheKey);
-
-    if (cached) {
-      return cached;
-    }
+    if (cached) return cached;
 
     const { data } = await firstValueFrom(
       this.httpService.get<GeoJsonData>(`${this.baseUrl}/uruguay.json`),
     );
 
-    // Cache for longer since this data rarely changes
-    await this.cacheManager.set(cacheKey, data, this.cacheTtl * 12); // 1 hour
+    await this.cacheManager.set(cacheKey, data, this.cacheTtl * 12);
     return data;
   }
 
   async getMontevideoBarrios(): Promise<GeoJsonData> {
+    if (await this.dataStoreService.has('barrios')) {
+      this.logger.debug('Serving barrios data from local file');
+      return this.dataStoreService.read<GeoJsonData>('barrios');
+    }
+
     const cacheKey = 'geo-barrios';
     const cached = await this.cacheManager.get<GeoJsonData>(cacheKey);
-
-    if (cached) {
-      return cached;
-    }
+    if (cached) return cached;
 
     const { data } = await firstValueFrom(
       this.httpService.get<GeoJsonData>(
