@@ -1,0 +1,110 @@
+---
+description: Environment variable validation and config patterns
+globs: ["**/app.module.ts", "**/*.config.ts", "**/.env.example"]
+---
+
+# Environment Config
+
+## Validate at Startup with Joi
+
+Never let the app start with missing or invalid env vars. Use Joi schema validation in `ConfigModule`:
+
+```typescript
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import * as Joi from 'joi';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: Joi.object({
+        NODE_ENV: Joi.string()
+          .valid('development', 'production', 'test')
+          .default('development'),
+        PORT: Joi.number().default(3000),
+
+        // External APIs
+        HOMICIDIOS_API_URL: Joi.string().uri().required(),
+        CACHE_TTL: Joi.number().default(300_000),
+
+        // Database (required when using TypeORM)
+        DB_HOST: Joi.string().required(),
+        DB_PORT: Joi.number().default(5432),
+        DB_USERNAME: Joi.string().required(),
+        DB_PASSWORD: Joi.string().required(),
+        DB_DATABASE: Joi.string().required(),
+      }),
+      validationOptions: {
+        abortEarly: false, // report all errors, not just the first
+      },
+    }),
+  ],
+})
+export class AppModule {}
+```
+
+## .env.example
+
+Every project must have a `.env.example` with all variables documented. Never commit `.env`:
+
+```dotenv
+# App
+NODE_ENV=development
+PORT=3000
+
+# External APIs
+HOMICIDIOS_API_URL=https://homicidiosuy.com
+CACHE_TTL=300000
+
+# Database
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=
+DB_DATABASE=homicidios
+```
+
+## Typed Config Access
+
+Always use generics with `ConfigService` — never untyped `.get()`:
+
+```typescript
+// ✅ correct
+this.configService.get<string>('DB_HOST')
+this.configService.get<number>('DB_PORT', 5432)
+
+// ❌ wrong — returns unknown
+this.configService.get('DB_HOST')
+```
+
+## Config Module Pattern (for complex configs)
+
+For larger projects, group vars into a typed config factory:
+
+```typescript
+// config/database.config.ts
+import { registerAs } from '@nestjs/config';
+
+export default registerAs('database', () => ({
+  host: process.env.DB_HOST,
+  port: parseInt(process.env.DB_PORT, 10) ?? 5432,
+  username: process.env.DB_USERNAME,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_DATABASE,
+}));
+
+// Usage in service
+constructor(
+  @Inject(databaseConfig.KEY)
+  private readonly dbConfig: ConfigType<typeof databaseConfig>,
+) {}
+```
+
+## Rules
+
+- Joi validation schema must include **every** env var the app uses
+- New env vars → add to Joi schema + `.env.example` in the same PR
+- Never use `process.env.X` directly — always go through `ConfigService`
+- Secrets (passwords, API keys) must never have default values in the Joi schema
+- `.env` is in `.gitignore` — `.env.example` is committed

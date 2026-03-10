@@ -1,0 +1,39 @@
+---
+description: Project overview, external APIs, and tech stack context
+alwaysApply: true
+---
+
+# Project: homicidios-back
+
+NestJS backend that proxies public APIs from **homicidiosuy.com** and exposes them to a frontend. The backend adds caching, validation, error handling, and a Swagger-documented REST API layer.
+
+## External APIs
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /data.json` | Current year homicide data |
+| `GET /data_2025.json` | 2025 historical data |
+| `GET /uruguay.json` | GeoJSON department boundaries |
+| `GET /montevideo_barrios.json` | GeoJSON Montevideo neighborhoods |
+| `GET /counter.php?action=add` | Visit counter |
+
+Base URL is configured via `HOMICIDIOS_API_URL` env var (default: `https://homicidiosuy.com`).
+
+## Tech Stack
+
+- **Framework**: NestJS with TypeScript (strict mode)
+- **HTTP client**: `@nestjs/axios` + `firstValueFrom` from RxJS
+- **Caching**: `@nestjs/cache-manager`
+- **Config**: `@nestjs/config` — all secrets/URLs from `.env`, never hardcoded
+- **Validation**: `class-validator` + `class-transformer` on all DTOs
+- **Database**: TypeORM (for any persistent data needs)
+- **Logging**: `nestjs-pino`
+- **Metrics**: `@willsoto/nestjs-prometheus`
+- **API Docs**: Swagger via `@nestjs/swagger`
+
+## Key Constraints
+
+- Never hardcode secrets or URLs — always use `ConfigService`
+- Always cache external API responses (min 5 min TTL, geo data 1 hour)
+- Never use `any` type — if unavoidable, add `// ai-disable-next-line no-use-any`
+- All DTOs must use `class-validator` decorators

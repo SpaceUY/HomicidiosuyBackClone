@@ -1,0 +1,67 @@
+---
+description: Controller patterns and Swagger documentation decorators
+alwaysApply: false
+---
+# Controllers & Swagger
+
+## Controller Rules
+
+- Controllers handle **request/response only** — delegate all logic to services
+- Always inject the service via constructor with `private readonly`
+- Use `ParseIntPipe`, `ParseUUIDPipe`, etc. for path param validation
+- Return typed promises — never `any`
+
+## Full Controller Template with Swagger
+
+```typescript
+import { Controller, Get, Post, Body, Param, ParseIntPipe, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ExampleService } from './example.service';
+import { CreateExampleDto } from './dto/create-example.dto';
+import { ExampleInterface } from './interfaces/example.interface';
+
+@ApiTags('example')
+@Controller('example')
+export class ExampleController {
+  constructor(private readonly exampleService: ExampleService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Get all examples' })
+  @ApiResponse({ status: 200, description: 'Returns list of examples' })
+  async findAll(): Promise<ExampleInterface[]> {
+    return this.exampleService.findAll();
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get example by ID' })
+  @ApiParam({ name: 'id', type: Number })
+  @ApiResponse({ status: 200, description: 'Returns a single example' })
+  @ApiResponse({ status: 404, description: 'Example not found' })
+  async findOne(@Param('id', ParseIntPipe) id: number): Promise<ExampleInterface> {
+    return this.exampleService.findOne(id);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new example' })
+  @ApiResponse({ status: 201, description: 'Example created successfully' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  async create(@Body() dto: CreateExampleDto): Promise<ExampleInterface> {
+    return this.exampleService.create(dto);
+  }
+}
+```
+
+## Required Swagger Decorators
+
+| Decorator | When to use |
+|-----------|------------|
+| `@ApiTags('name')` | Every controller — groups endpoints in Swagger UI |
+| `@ApiOperation({ summary })` | Every endpoint |
+| `@ApiResponse({ status, description })` | All expected status codes (200, 201, 400, 404, 500) |
+| `@ApiParam({ name, type })` | Every path parameter |
+| `@ApiBody({ type: Dto })` | POST/PUT/PATCH endpoints (optional if @Body DTO is typed) |
+
+## After Modifying Controllers
+
+Run `/api-docs` to update `docs/api-reference.yml` so the frontend team has current contracts.

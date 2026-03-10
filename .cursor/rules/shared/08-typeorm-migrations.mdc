@@ -1,0 +1,106 @@
+---
+description: TypeORM migration workflow — never use synchronize in production
+globs: ["**/*.entity.ts", "**/migrations/*.ts", "**/data-source.ts"]
+---
+
+# TypeORM Migrations
+
+## Critical Rule
+
+**Never use `synchronize: true` in production.** It will silently drop columns and destroy data when entities change. Only allowed in local development.
+
+```typescript
+// app.module.ts
+TypeOrmModule.forRootAsync({
+  useFactory: (config: ConfigService) => ({
+    // ...
+    synchronize: config.get('NODE_ENV') !== 'production', // ✅ safe
+    // synchronize: true, // ❌ NEVER hardcode true
+  }),
+})
+```
+
+## Required: DataSource file
+
+Create `src/data-source.ts` for the TypeORM CLI to use:
+
+```typescript
+import { DataSource } from 'typeorm';
+import * as dotenv from 'dotenv';
+dotenv.config();
+
+export const AppDataSource = new DataSource({
+  type: 'postgres',
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  username: process.env.DB_USERNAME,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_DATABASE,
+  entities: [__dirname + '/modules/**/*.entity{.ts,.js}'],
+  migrations: [__dirname + '/migrations/*{.ts,.js}'],
+  synchronize: false,
+});
+```
+
+Add to `package.json` scripts:
+```json
+{
+  "scripts": {
+    "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/data-source.ts",
+    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/data-source.ts",
+    "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/data-source.ts",
+    "migration:create": "typeorm-ts-node-commonjs migration:create"
+  }
+}
+```
+
+## Migration Workflow
+
+### When you change an entity:
+```bash
+# 1. Generate migration from entity diff
+npm run migration:generate -- src/migrations/DescribeTheChange
+
+# 2. Review the generated file — never run blind
+# Check: are there any DROP COLUMN or DROP TABLE statements?
+
+# 3. Run migration
+npm run migration:run
+```
+
+### Creating a blank migration (for data migrations):
+```bash
+npm run migration:create -- src/migrations/SeedInitialData
+```
+
+## Migration File Structure
+
+```typescript
+import { MigrationInterface, QueryRunner } from 'typeorm';
+
+export class AddStatusToIncident1700000000000 implements MigrationInterface {
+  name = 'AddStatusToIncident1700000000000';
+
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`ALTER TABLE "incident" ADD "status" varchar NOT NULL DEFAULT 'active'`);
+  }
+
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`ALTER TABLE "incident" DROP COLUMN "status"`);
+  }
+}
+```
+
+## Entity Change Rules
+
+- **Adding a column**: always provide a `default` or make it `nullable` to avoid breaking existing rows
+- **Renaming a column**: never auto-rename — write the migration manually (drop old + add new + copy data)
+- **Removing a column**: always check if the app still references the column before running `migration:run`
+- **Changing a column type**: write the migration manually, auto-generated type changes can be destructive
+
+## Rules Checklist Before Running Migrations
+
+- [ ] Reviewed the generated SQL — no unexpected `DROP` statements
+- [ ] `synchronize: false` is set for the target environment
+- [ ] Migration has a valid `down()` method for rollback
+- [ ] Tested locally before running in staging/production

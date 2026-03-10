@@ -1,0 +1,69 @@
+---
+description: Every plan must include explicit acceptance criteria for Claude Code to validate against
+alwaysApply: true
+---
+
+# Acceptance Criteria in Plans
+
+Every plan must end with an **Acceptance Criteria** section. This is what Claude Code will use to validate the implementation after it's done.
+
+## Required Plan Format
+
+```
+## Plan: <task name>
+
+### What I'll create
+- [ ] file/action 1
+- [ ] file/action 2
+
+### Assumptions I'm making
+- <assumption> — is this correct?
+
+### Open questions (need answers before I start)
+1. <question>
+
+---
+
+### Acceptance Criteria
+> This section is for Claude Code to validate after implementation.
+
+#### Files
+- [ ] `src/modules/<domain>/<domain>.controller.ts` exists
+- [ ] `src/modules/<domain>/<domain>.service.ts` exists
+- [ ] `src/modules/<domain>/<domain>.module.ts` exists
+- [ ] `src/modules/<domain>/<domain>.service.spec.ts` exists
+
+#### Endpoints
+- [ ] `GET /domain/path` returns `200` with shape `{ field: type }`
+- [ ] `POST /domain/path` accepts `{ field: type }` and returns `201`
+- [ ] `GET /domain/path/:id` returns `404` when not found
+
+#### Code Standards
+- [ ] Every controller endpoint has `@ApiTags`, `@ApiOperation`, `@ApiResponse`
+- [ ] Every external API call is cached (key: `<cache-key>`, TTL: `<value>`)
+- [ ] External API errors are caught and mapped to `HttpException`
+- [ ] Every DTO field has both `@ApiProperty` and a `class-validator` decorator
+- [ ] Service uses `Logger` from `@nestjs/common`
+- [ ] No `any` types
+
+#### Tests
+- [ ] Service spec covers cache-hit scenario
+- [ ] Service spec covers cache-miss + API call scenario
+- [ ] Service spec covers external API error scenario
+
+#### Config (if new env vars were added)
+- [ ] New vars added to Joi validation schema in `AppModule`
+- [ ] New vars documented in `.env.example`
+
+#### Migrations (if entities were added or changed)
+- [ ] Migration file exists in `src/migrations/`
+- [ ] Migration has a valid `down()` method
+- [ ] `synchronize: false` confirmed in config
+```
+
+## Rules
+
+- Never present a plan without the Acceptance Criteria section
+- Each criterion must be concrete and checkable — not vague ("service is correct")
+- Tailor the criteria to the task — not every plan needs a migrations section
+- Claude Code will run `/validate` using this section as the checklist

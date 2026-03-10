@@ -1,0 +1,163 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Project: homicidios-back — NestJS backend proxying homicidiosuy.com APIs. Key rules: always cache external API calls, wrap errors in HttpException, use typed ConfigService.get<T>(), always write tests (cache-hit, cache-miss, error), run /validate after implementation. Skills: /nestjs-service /nestjs-test /nestjs-swagger /nestjs-guard /typeorm-migration /api-docs /docs /validate'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ./scripts/compact.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./scripts/check-api-docs.sh"
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ./scripts/post-edit.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint)",
+      "Bash(npm run lint -- --fix)",
+      "Bash(npm run format)",
+      "Bash(npm run test)",
+      "Bash(npm run test -- *)",
+      "Bash(npm run test:watch)",
+      "Bash(npm run test:cov)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm run build)",
+      "Bash(npm run start:dev)",
+      "Bash(npm run migration:*)",
+      "Bash(npx nest generate *)",
+      "Bash(npx tsc --noEmit)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)"
+    ],
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(git push --force *)",
+      "Bash(git reset --hard *)",
+      "Bash(npm publish *)",
+      "Bash(*drop table*)",
+      "Bash(*DROP TABLE*)",
+      "Bash(*truncate table*)",
+      "Bash(*TRUNCATE TABLE*)",
+      "Read(**/.env*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/secrets/**)",
+      "Read(**/credentials/**)",
+      "Read(**/.aws/**)",
+      "Read(**/.ssh/**)",
+      "Edit(**/.env*)",
+      "Edit(**/*.pem)",
+      "Edit(**/*.key)",
+      "Edit(**/secrets/**)",
+      "Edit(**/credentials/**)",
+      "Edit(**/.aws/**)",
+      "Edit(**/.ssh/**)"
+    ]
+  },
+  "skills": {
+    "nestjs-service": {
+      "description": "Guidelines for creating NestJS services, controllers, DTOs, and modules",
+      "path": "./skills/nestjs-service.md",
+      "triggers": [
+        "create service",
+        "create controller",
+        "create module",
+        "create dto",
+        "add endpoint",
+        "new feature"
+      ]
+    },
+    "nestjs-test": {
+      "description": "Guidelines for writing unit and E2E tests with Jest and Supertest",
+      "path": "./skills/nestjs-test.md",
+      "triggers": [
+        "write test",
+        "create test",
+        "unit test",
+        "e2e test",
+        "test coverage"
+      ]
+    },
+    "nestjs-swagger": {
+      "description": "Guidelines for documenting APIs with Swagger decorators",
+      "path": "./skills/nestjs-swagger.md",
+      "triggers": ["document api", "swagger", "api docs", "openapi"]
+    },
+    "nestjs-guard": {
+      "description": "Guidelines for creating guards, interceptors, pipes, and filters in src/core/",
+      "path": "./skills/nestjs-guard.md",
+      "triggers": [
+        "create guard",
+        "create interceptor",
+        "create pipe",
+        "create filter",
+        "auth guard",
+        "logging interceptor",
+        "exception filter"
+      ]
+    },
+    "typeorm-migration": {
+      "description": "Creating and running TypeORM migrations safely",
+      "path": "./skills/typeorm-migration.md",
+      "triggers": [
+        "create migration",
+        "run migration",
+        "generate migration",
+        "typeorm migration",
+        "database migration",
+        "revert migration"
+      ]
+    },
+    "api-docs": {
+      "description": "Generate API reference documentation for frontend developers",
+      "path": "./skills/api-docs.md",
+      "triggers": ["update api docs", "generate api docs", "api reference", "frontend api"]
+    },
+    "docs": {
+      "description": "Generate markdown documentation files",
+      "path": "./skills/docs.md",
+      "triggers": ["create docs", "write documentation", "document module"]
+    },
+    "validate": {
+      "description": "Validate implementation against plan acceptance criteria and code standards",
+      "path": "./skills/validate.md",
+      "triggers": [
+        "validate",
+        "check implementation",
+        "verify implementation",
+        "review implementation",
+        "check standards"
+      ]
+    }
+  },
+  "environment": {
+    "EDITOR": "code"
+  }
+}
